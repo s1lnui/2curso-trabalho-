@@ -1,0 +1,229 @@
+using System;
+using System.Collections.Generic;
+
+// Class that represents a book
+class Book
+{
+    public int Id;
+    public string Title;
+    public int MinAge;
+    public bool IsBorrowed;
+
+    public Book(int id, string title, int minAge)
+    {
+        Id = id;
+        Title = title;
+        MinAge = minAge;
+        IsBorrowed = false;
+    }
+}
+
+// Class that represents a user
+class User
+{
+    public int Id;
+    public string Name;
+    public int Age;
+
+    public User(int id, string name, int age)
+    {
+        Id = id;
+        Name = name;
+        Age = age;
+    }
+}
+
+// Class that represents a loan
+class Loan
+{
+    public int BookId;
+    public int UserId;
+    public DateTime LoanDate;
+
+    public Loan(int bookId, int userId)
+    {
+        BookId = bookId;
+        UserId = userId;
+        LoanDate = DateTime.Now;
+    }
+}
+
+// Main class that represents the library
+class Library
+{
+    // Lists to store books, users, and loans
+    List<Book> books = new List<Book>();
+    List<User> users = new List<User>();
+    List<Loan> loans = new List<Loan>();
+
+    // Main menu of the library
+    public void ShowMenu()
+    {
+        string option;
+        do
+        {
+            Console.WriteLine("\n--- Library Menu ---");
+            Console.WriteLine("1. Add Book");
+            Console.WriteLine("2. Add User");
+            Console.WriteLine("3. Borrow Book");
+            Console.WriteLine("4. Return Book");
+            Console.WriteLine("5. List Books");
+            Console.WriteLine("6. List Users");
+            Console.WriteLine("0. Exit");
+            Console.Write("Choose an option: ");
+            option = Console.ReadLine();
+
+            switch (option)
+            {
+                case "1": AddBook(); break;
+                case "2": AddUser(); break;
+                case "3": BorrowBook(); break;
+                case "4": ReturnBook(); break;
+                case "5": ListBooks(); break;
+                case "6": ListUsers(); break;
+                case "0": Console.WriteLine("Exiting..."); break;
+                default: Console.WriteLine("Invalid option."); break;
+            }
+
+        } while (option != "0");
+    }
+
+    // Adds a new book
+    void AddBook()
+    {
+        Console.Write("Book ID: ");
+        int id = int.Parse(Console.ReadLine());
+
+        Console.Write("Title: ");
+        string title = Console.ReadLine();
+
+        Console.Write("Minimum age: ");
+        int minAge = int.Parse(Console.ReadLine());
+
+        books.Add(new Book(id, title, minAge));
+        Console.WriteLine("Book successfully added!");
+    }
+
+    // Adds a new user
+    void AddUser()
+    {
+        Console.Write("User ID: ");
+        int id = int.Parse(Console.ReadLine());
+
+        Console.Write("Name: ");
+        string name = Console.ReadLine();
+
+        Console.Write("Age: ");
+        int age = int.Parse(Console.ReadLine());
+
+        users.Add(new User(id, name, age));
+        Console.WriteLine("User successfully added!");
+    }
+
+    // Borrows a book for a user
+    void BorrowBook()
+    {
+        Console.Write("Book ID: ");
+        int bookId = int.Parse(Console.ReadLine());
+
+        Console.Write("User ID: ");
+        int userId = int.Parse(Console.ReadLine());
+
+        Book book = books.Find(b => b.Id == bookId);
+        User user = users.Find(u => u.Id == userId);
+
+        if (book == null || user == null)
+        {
+            Console.WriteLine("Book or user not found.");
+            return;
+        }
+
+        if (book.IsBorrowed)
+        {
+            Console.WriteLine("Book is already borrowed.");
+            return;
+        }
+
+        if (user.Age < book.MinAge)
+        {
+            Console.WriteLine("User is not old enough to borrow this book.");
+            return;
+        }
+
+        book.IsBorrowed = true;
+        loans.Add(new Loan(bookId, userId));
+        Console.WriteLine("Book successfully borrowed!");
+    }
+
+    // Returns a book
+    void ReturnBook()
+    {
+        Console.Write("Book ID: ");
+        int bookId = int.Parse(Console.ReadLine());
+
+        Loan loan = loans.Find(l => l.BookId == bookId);
+        if (loan == null)
+        {
+            Console.WriteLine("This book is not currently borrowed.");
+            return;
+        }
+
+        DateTime now = DateTime.Now;
+        TimeSpan time = now - loan.LoanDate;
+        int daysLate = (int)time.TotalDays - 5;
+
+        if (daysLate > 0)
+            Console.WriteLine($"Book returned late. Fine: €{daysLate}");
+        else
+            Console.WriteLine("Book returned on time.");
+
+        Book book = books.Find(b => b.Id == bookId);
+        if (book != null)
+        {
+            book.IsBorrowed = false;
+        }
+
+        loans.Remove(loan);
+    }
+
+    // Lists all books
+    void ListBooks()
+    {
+        Console.WriteLine("\n--- Book List ---");
+        foreach (Book b in books)
+        {
+            string status = b.IsBorrowed ? "Borrowed" : "Available";
+            Console.WriteLine($"ID: {b.Id} | Title: {b.Title} | Status: {status}");
+        }
+    }
+
+    // Lists all users and their borrowed books
+    void ListUsers()
+    {
+        Console.WriteLine("\n--- User List ---");
+        foreach (User u in users)
+        {
+            Console.Write($"ID: {u.Id} | Name: {u.Name} | Books: ");
+            foreach (Loan l in loans)
+            {
+                if (l.UserId == u.Id)
+                {
+                    Book book = books.Find(b => b.Id == l.BookId);
+                    if (book != null)
+                        Console.Write(book.Title + " ");
+                }
+            }
+            Console.WriteLine();
+        }
+    }
+}
+
+// Entry point of the program
+class Program
+{
+    static void Main()
+    {
+        Library library = new Library();
+        library.ShowMenu(); // Starts the program with the menu
+    }
+}
